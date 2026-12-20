@@ -23,9 +23,9 @@ use super::extractor::AuthUser;
 use super::service;
 use super::tokens;
 use crate::domain::user::model::{
-    AppleAuthRequest, AppleCompleteRequest, AuthResponse, ForgotPasswordRequest, LoginRequest,
-    RefreshRequest, RegisterRequest, ResetPasswordRequest, Session, UsernameAvailableResponse,
-    VerifyEmailRequest,
+    AppleAuthRequest, AppleCompleteRequest, AuthResponse, ForgotPasswordRequest, IdentityResponse,
+    LoginRequest, RefreshRequest, RegisterRequest, ResetPasswordRequest, Session,
+    UsernameAvailableResponse, VerifyEmailRequest,
 };
 use crate::domain::user::repo;
 use crate::error::{AppError, ErrorResponse};
@@ -175,6 +175,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(reset_password))
         .routes(routes!(refresh))
         .routes(routes!(logout))
+        .routes(routes!(identity))
         .routes(routes!(list_sessions, revoke_sessions))
         .routes(routes!(verify_email))
         .routes(routes!(resend_verification))
@@ -455,6 +456,32 @@ async fn refresh(
 async fn logout(State(state): State<AppState>, auth: AuthUser) -> Result<StatusCode, AppError> {
     repo::revoke_token_pair_by_access_hash(&state.db, &auth.token_hash).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    get,
+    path = "/auth/me",
+    responses(
+        (status = 200, description = "Identity behind the access token, including whether the email is verified", body = IdentityResponse),
+        (status = 401, description = "Missing or invalid access token", body = ErrorResponse),
+    ),
+    security(("bearer_auth" = [])),
+    tag = "auth",
+    description = "Get the caller's identity and email verification state. Works for unverified accounts, unlike GET /users/me.",
+)]
+async fn identity(
+    State(state): State<AppState>,
+    auth: AuthUser,
+) -> Result<Json<IdentityResponse>, AppError> {
+    let user = repo::find_by_id(&state.db, auth.user_id)
+        .await?
+        .ok_or_else(|| {
+            AppError::Internal(anyhow!(
+                "authenticated user {} not found during identity lookup",
+                auth.user_id
+            ))
+        })?;
+    Ok(Json(IdentityResponse::from(user)))
 }
 
 #[utoipa::path(

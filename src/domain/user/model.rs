@@ -172,6 +172,23 @@ pub struct ResetPasswordRequest {
 }
 
 #[derive(Debug, Serialize, ToSchema)]
+pub struct IdentityResponse {
+    pub id: Uuid,
+    pub email: String,
+    pub email_verified_at: Option<DateTime<Utc>>,
+}
+
+impl From<User> for IdentityResponse {
+    fn from(u: User) -> Self {
+        Self {
+            id: u.id,
+            email: u.email,
+            email_verified_at: u.email_verified_at,
+        }
+    }
+}
+
+#[derive(Debug, Serialize, ToSchema)]
 pub struct Session {
     pub id: Uuid,
     pub created_at: DateTime<Utc>,
