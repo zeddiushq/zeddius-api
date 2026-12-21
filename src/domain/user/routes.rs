@@ -1,3 +1,4 @@
+use anyhow::anyhow;
 use axum::{Json, extract::State};
 use rust_decimal::Decimal;
 use utoipa_axum::router::OpenApiRouter;
@@ -33,8 +34,8 @@ async fn me(
     let user = repo::find_by_id(&state.db, auth.user_id)
         .await?
         .ok_or_else(|| {
-            AppError::Internal(anyhow::anyhow!(
-                "user {} not found despite valid access token — cascade delete may have failed",
+            AppError::Internal(anyhow!(
+                "authenticated user {} not found during profile lookup",
                 auth.user_id
             ))
         })?;
