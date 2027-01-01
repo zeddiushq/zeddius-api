@@ -25,8 +25,8 @@ pub enum AppError {
     #[error("unauthorized")]
     Unauthorized,
 
-    #[error("forbidden")]
-    Forbidden,
+    #[error("email not verified")]
+    EmailNotVerified,
 
     #[error("{0} not found")]
     NotFound(&'static str),
@@ -56,7 +56,7 @@ impl IntoResponse for AppError {
         };
         let (status, code) = match self {
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "UNAUTHORIZED".to_string()),
-            AppError::Forbidden => (StatusCode::FORBIDDEN, "FORBIDDEN".to_string()),
+            AppError::EmailNotVerified => (StatusCode::FORBIDDEN, "EMAIL_NOT_VERIFIED".to_string()),
             AppError::NotFound(_) => (StatusCode::NOT_FOUND, "NOT_FOUND".to_string()),
             AppError::Conflict(_) => (StatusCode::CONFLICT, "CONFLICT".to_string()),
             AppError::ValidationFailed(_) => (

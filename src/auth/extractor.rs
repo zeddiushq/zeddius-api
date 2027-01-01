@@ -71,7 +71,7 @@ impl FromRequestParts<AppState> for VerifiedUser {
     ) -> Result<Self, Self::Rejection> {
         let auth = AuthUser::from_request_parts(parts, state).await?;
         if auth.email_verified_at.is_none() {
-            return Err(AppError::Forbidden);
+            return Err(AppError::EmailNotVerified);
         }
         Ok(VerifiedUser(auth))
     }

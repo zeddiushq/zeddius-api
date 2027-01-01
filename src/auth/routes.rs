@@ -189,7 +189,8 @@ pub fn router() -> OpenApiRouter<AppState> {
 fn rate_limit_error(e: GovernorError) -> Response {
     match e {
         GovernorError::TooManyRequests { wait_time, .. } => AppError::TooManyRequests {
-            retry_after_secs: wait_time,
+            // tower_governor truncates to whole seconds; round up so a retry isn't early.
+            retry_after_secs: wait_time + 1,
         },
         other => AppError::Internal(anyhow!(other)),
     }
@@ -959,7 +960,7 @@ mod tests {
         });
 
         assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
-        assert_eq!(response.headers()[RETRY_AFTER], "7");
+        assert_eq!(response.headers()[RETRY_AFTER], "8");
 
         let bytes = body::to_bytes(response.into_body(), usize::MAX)
             .await
